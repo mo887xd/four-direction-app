@@ -1,0 +1,16 @@
+{
+  "name": "four-direction-setu",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Four Direction Setu — ISL learning app, wrapped as an iOS app with Capacitor.",
+  "scripts": {
+    "sync": "cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/ios": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

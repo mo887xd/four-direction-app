@@ -1,0 +1,9 @@
+{
+  "appId": "com.fourdirectionsetu.app",
+  "appName": "4D Setu",
+  "webDir": "www",
+  "backgroundColor": "#05070a",
+  "ios": {
+    "contentInset": "always"
+  }
+}
