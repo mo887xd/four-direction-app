@@ -1,54 +1,46 @@
 name: Build iOS IPA
 
-# Run manually from the Actions tab (or on every push to main).
-# This uses GitHub's free macOS runner — you don't need a Mac.
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [main]
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up Node
-        uses: actions/setup-node@v4
+      - uses: subosito/flutter-action@v2
         with:
-          node-version: 20
+          channel: stable
+          cache: true
 
-      - name: Install Capacitor
-        run: npm install
+      # Generates the ios/ folder so you don't need Xcode or a Mac locally.
+      # Your own pubspec.yaml and lib/main.dart are kept.
+      - name: Generate iOS project
+        run: flutter create --platforms=ios --org com.mohamed --project-name my_car_obd .
 
-      - name: Add iOS platform
-        run: npx cap add ios
-
-      - name: Sync web assets into the iOS project
-        run: npx cap sync ios
-
-      - name: Install CocoaPods dependencies
-        run: cd ios/App && pod install
-
-      - name: Archive (unsigned — 3uTools/AltStore sign it at install time)
+      - name: Add Bluetooth permissions
         run: |
-          xcodebuild -workspace ios/App/App.xcworkspace \
-            -scheme App \
-            -sdk iphoneos \
-            -configuration Release \
-            -archivePath build/App.xcarchive \
-            CODE_SIGNING_ALLOWED=NO \
-            archive
+          PLIST=ios/Runner/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSBluetoothAlwaysUsageDescription string Connects to your OBD-II adapter to read car data." $PLIST
+          /usr/libexec/PlistBuddy -c "Add :NSBluetoothPeripheralUsageDescription string Connects to your OBD-II adapter to read car data." $PLIST
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" $PLIST
+          /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string bluetooth-central" $PLIST
 
-      - name: Package as .ipa
+      - run: flutter pub get
+
+      - name: Build (unsigned, Sideloadly signs it later)
+        run: flutter build ios --release --no-codesign
+
+      - name: Package .ipa
         run: |
-          mkdir -p build/Payload
-          cp -r build/App.xcarchive/Products/Applications/App.app build/Payload/
-          cd build && zip -r App-unsigned.ipa Payload
+          mkdir Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -r app.ipa Payload
 
-      - name: Upload .ipa
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: App-unsigned-ipa
-          path: build/App-unsigned.ipa
+          name: my-car-ipa
+          path: app.ipa
